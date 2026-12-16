@@ -25,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   delete process.env.TASK_API_URL;
 });
 
@@ -98,12 +99,14 @@ describe("AC-001.5 the page loads when the Task API is unavailable", () => {
   });
 
   it("AC-001.5 shows the unavailable text on a timeout and limits the call to 5 seconds", async () => {
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
     fetchMock.mockRejectedValue(new DOMException("The operation timed out.", "TimeoutError"));
     await renderPage();
     await unavailable();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const init = fetchMock.mock.calls[0][1] as RequestInit;
     expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(timeoutSpy).toHaveBeenCalledWith(5000);
   });
 
   it("AC-001.5 shows the unavailable text, and does not throw, when TASK_API_URL is unset", async () => {

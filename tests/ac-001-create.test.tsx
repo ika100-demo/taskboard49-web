@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTaskAction } from "@/app/actions";
+import HomePage from "@/app/page";
 import { CreateTaskForm } from "@/app/_components/create-task-form";
 import {
   MSG_DUE_DATE,
@@ -30,6 +31,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   delete process.env.TASK_API_URL;
 });
 
@@ -57,6 +59,7 @@ const submit = () => fireEvent.click(screen.getByRole("button", { name: "Add tas
 
 describe("AC-001.2 creating a task through the form", () => {
   it("AC-001.2 the server action sends POST {TASK_API_URL}/tasks with the title and due date", async () => {
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
     const state = await createTaskAction(IDLE, formData("Buy milk", "2027-01-15"));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [unknown, RequestInit];
@@ -65,6 +68,7 @@ describe("AC-001.2 creating a task through the form", () => {
     expect(new Headers(init.headers).get("content-type")).toContain("application/json");
     expect(JSON.parse(String(init.body))).toEqual({ title: "Buy milk", due_date: "2027-01-15" });
     expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(timeoutSpy).toHaveBeenCalledWith(5000);
     expect(state).toEqual({ status: "created", task: CREATED });
   });
 
@@ -160,6 +164,28 @@ describe("AC-001.4 a 422 of the Task API shows an error at the named field", () 
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["due_date", "due_date", MSG_DUE_DATE],
+    ["title", "title", MSG_TITLE],
+  ])("AC-001.4 the server action maps a dotted-string loc '%s' to the field", async (_n, loc, message) => {
+    fetchMock.mockResolvedValue(
+      json(422, { detail: [{ type: "value_error", loc, msg: "API wording" }] }),
+    );
+    const state = await createTaskAction(IDLE, formData("Buy milk", "2027-01-15"));
+    expect(state).toEqual({ status: "invalid", fields: { [loc]: message } });
+  });
+
+  it.each([
+    ["due_date", MSG_DUE_DATE],
+    ["title", MSG_TITLE],
+  ])("AC-001.4 the server action maps a loc ending in %s under another prefix", async (field, message) => {
+    fetchMock.mockResolvedValue(
+      json(422, { detail: [{ type: "value_error", loc: ["query", "x", field], msg: "m" }] }),
+    );
+    const state = await createTaskAction(IDLE, formData("Buy milk", "2027-01-15"));
+    expect(state).toEqual({ status: "invalid", fields: { [field]: message } });
+  });
+
   it("AC-001.4 the server action maps a title 422 to the fixed message at the title", async () => {
     fetchMock.mockResolvedValue(json(422, detail("title")));
     const state = await createTaskAction(IDLE, formData("Buy milk"));
@@ -169,7 +195,7 @@ describe("AC-001.4 a 422 of the Task API shows an error at the named field", () 
 
   it("AC-001.4 the form shows the message at the due date, keeps the values and adds no status", async () => {
     renderForm({ status: "invalid", fields: { due_date: MSG_DUE_DATE } });
-    fill("Buy milk", "2027-02-30");
+    fill("Buy milk", "2027-02-28");
     submit();
 
     const date = screen.getByLabelText("Due date (optional)");
@@ -178,7 +204,7 @@ describe("AC-001.4 a 422 of the Task API shows an error at the named field", () 
     await waitFor(() => expect(date).toHaveFocus());
     expect(screen.getByLabelText("Title")).toHaveValue("Buy milk");
     expect(screen.getByLabelText("Title")).not.toHaveAttribute("aria-invalid", "true");
-    expect(date).toHaveValue("2027-02-30");
+    expect(date).toHaveValue("2027-02-28");
     expect(screen.getByRole("status")).not.toHaveTextContent("Task added.");
   });
 
@@ -240,6 +266,17 @@ describe("AC-001.6 an unavailable Task API on submit", () => {
     expect(screen.getByLabelText("Title")).toHaveValue("Buy milk");
     expect(screen.getByLabelText("Due date (optional)")).toHaveValue("2027-01-15");
     expect(screen.getByRole("status")).not.toHaveTextContent("Task added.");
-    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+  });
+
+  it("AC-001.6 after an unavailable submit the start page lists no new task", async () => {
+    fetchMock.mockImplementation(async (_url: unknown, init?: RequestInit) =>
+      init?.method === "POST" ? json(503, { detail: "database unavailable" }) : json(200, []),
+    );
+    const state = await createTaskAction(IDLE, formData("Buy milk", "2027-01-15"));
+    expect(state).toEqual({ status: "unavailable" });
+
+    render(await HomePage());
+    expect(screen.queryByText("Buy milk")).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   });
 });
