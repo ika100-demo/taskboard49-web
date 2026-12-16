@@ -24,18 +24,21 @@ tasks:
     covers: [AC-001.1, AC-001.2, AC-001.4, AC-001.5, AC-001.6, AC-001.7]
     parallel_safe: true
     depends_on: [t1]
+    done: true
   - id: t4
     title: Add the TaskList component and the form and list styles
     files: [app/_components/task-list.tsx, app/globals.css, tests/task-list.test.tsx]
     covers: [AC-001.1, AC-001.5]
     parallel_safe: true
     depends_on: [t1]
+    done: true
   - id: t5
     title: Add the CreateTaskForm client component
     files: [app/_components/create-task-form.tsx, tests/create-task-form.test.tsx]
     covers: [AC-001.2, AC-001.3, AC-001.4, AC-001.6]
     parallel_safe: true
     depends_on: [t1]
+    done: true
   - id: t6
     title: Add the createTaskAction Server Action
     files: [app/actions.ts, tests/actions.test.ts]
