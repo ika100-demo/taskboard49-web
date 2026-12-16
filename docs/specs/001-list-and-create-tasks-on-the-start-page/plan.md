@@ -45,12 +45,14 @@ tasks:
     covers: [AC-001.2, AC-001.3, AC-001.4, AC-001.6, AC-001.8]
     parallel_safe: true
     depends_on: [t3]
+    done: true
   - id: t7
     title: Wire the contract check adapter to the form
     files: [tests/contract/adapter.ts]
     covers: [AC-001.3, AC-001.4, AC-001.6]
     parallel_safe: true
     depends_on: [t3, t5]
+    done: true
   - id: t8
     title: Replace the starter page with the task page
     files: [app/page.tsx, app/_components/feature-card.tsx, app/_components/icons.tsx, tests/page.test.tsx, e2e/home.spec.ts]
