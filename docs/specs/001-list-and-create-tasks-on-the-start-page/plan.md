@@ -10,12 +10,14 @@ tasks:
     covers: [AC-001.3, AC-001.4]
     parallel_safe: true
     depends_on: []
+    done: true
   - id: t2
     title: Document TASK_API_URL
     files: [docs/env-vars.md]
     covers: [AC-001.7]
     parallel_safe: true
     depends_on: []
+    done: true
   - id: t3
     title: Add the server-side Task API client
     files: [lib/tasks/api.ts, tests/tasks-api.test.ts]
