@@ -59,6 +59,7 @@ tasks:
     covers: [AC-001.1, AC-001.2, AC-001.5, AC-001.7, AC-001.8]
     parallel_safe: true
     depends_on: [t3, t4, t5, t6]
+    done: true
 ---
 
 # Plan — 001 List and create tasks on the start page
