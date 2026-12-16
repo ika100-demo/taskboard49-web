@@ -1,7 +1,7 @@
 ---
 spec_id: 001-list-and-create-tasks-on-the-start-page
 title: List and create tasks on the start page
-status: approved
+status: building
 priority: P1
 shape: web-nextjs
 parent: ika100-demo/taskboard49-gitops:001-persist-tasks-in-postgres
@@ -161,3 +161,4 @@ follow the Task API: the page must load while the API is down. Document TASK_API
 
 - 2026-12-16 created from the system plan, with its criteria (spec 147)
 - 2026-12-16 approved
+- 2026-12-16 building
